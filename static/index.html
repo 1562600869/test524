@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>在线抽签工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            outline: none;
+        }
+
+        input[type="text"]:focus {
+            border-color: #667eea;
+        }
+
+        .options-container {
+            margin-bottom: 10px;
+        }
+
+        .option-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .option-item input {
+            flex: 1;
+        }
+
+        .remove-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 44px;
+            height: 44px;
+            cursor: pointer;
+            font-size: 20px;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #ee5a5a;
+        }
+
+        .add-btn {
+            width: 100%;
+            padding: 12px;
+            background: #f0f0f0;
+            color: #666;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .add-btn:hover {
+            background: #e8e8e8;
+            border-color: #667eea;
+            color: #667eea;
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f9ff;
+            border: 2px solid #7dd3fc;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .result h3 {
+            color: #0369a1;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .link-container {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .link-container input {
+            flex: 1;
+            background: white;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .copy-btn {
+            padding: 0 20px;
+            background: #0ea5e9;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            white-space: nowrap;
+        }
+
+        .copy-btn:hover {
+            background: #0284c7;
+        }
+
+        .copy-btn.copied {
+            background: #10b981;
+        }
+
+        .error {
+            color: #ef4444;
+            font-size: 13px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎲 在线抽签工具</h1>
+        <p class="subtitle">聚会、团队决策必备！创建你的抽签，分享给小伙伴吧～</p>
+
+        <form id="createForm">
+            <div class="form-group">
+                <label for="title">抽签标题</label>
+                <input type="text" id="title" placeholder="例如：今晚吃什么？" maxlength="50" required>
+            </div>
+
+            <div class="form-group">
+                <label>选项列表</label>
+                <div class="options-container" id="optionsContainer">
+                    <div class="option-item">
+                        <input type="text" class="option-input" placeholder="选项 1" maxlength="100" required>
+                        <button type="button" class="remove-btn" onclick="removeOption(this)">×</button>
+                    </div>
+                    <div class="option-item">
+                        <input type="text" class="option-input" placeholder="选项 2" maxlength="100" required>
+                        <button type="button" class="remove-btn" onclick="removeOption(this)">×</button>
+                    </div>
+                </div>
+                <button type="button" class="add-btn" onclick="addOption()">+ 添加选项</button>
+                <div class="error" id="optionsError">至少需要2个选项</div>
+            </div>
+
+            <button type="submit" class="submit-btn" id="submitBtn">生成抽签链接</button>
+        </form>
+
+        <div class="result" id="result">
+            <h3>✅ 创建成功！</h3>
+            <p style="color: #666; font-size: 14px;">复制以下链接分享给你的小伙伴：</p>
+            <div class="link-container">
+                <input type="text" id="shareLink" readonly>
+                <button type="button" class="copy-btn" id="copyBtn" onclick="copyLink()">复制链接</button>
+            </div>
+            <a id="openLink" href="" style="display: block; margin-top: 15px; text-align: center; color: #667eea; text-decoration: none; font-weight: 600;">→ 直接打开抽签页面</a>
+        </div>
+    </div>
+
+    <script>
+        let optionCount = 2;
+
+        function addOption() {
+            optionCount++;
+            const container = document.getElementById('optionsContainer');
+            const div = document.createElement('div');
+            div.className = 'option-item';
+            div.innerHTML = `
+                <input type="text" class="option-input" placeholder="选项 ${optionCount}" maxlength="100" required>
+                <button type="button" class="remove-btn" onclick="removeOption(this)">×</button>
+            `;
+            container.appendChild(div);
+            hideError();
+        }
+
+        function removeOption(btn) {
+            const items = document.querySelectorAll('.option-item');
+            if (items.length <= 2) {
+                showError('至少需要2个选项');
+                return;
+            }
+            btn.parentElement.remove();
+            hideError();
+        }
+
+        function showError(msg) {
+            const error = document.getElementById('optionsError');
+            error.textContent = msg;
+            error.classList.add('show');
+        }
+
+        function hideError() {
+            document.getElementById('optionsError').classList.remove('show');
+        }
+
+        document.getElementById('createForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('title').value.trim();
+            const optionInputs = document.querySelectorAll('.option-input');
+            const options = [];
+            
+            for (const input of optionInputs) {
+                const val = input.value.trim();
+                if (val) {
+                    options.push(val);
+                }
+            }
+
+            if (options.length < 2) {
+                showError('至少需要2个有效选项');
+                return;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '创建中...';
+
+            try {
+                const res = await fetch('/api/create', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ title, options })
+                });
+
+                if (!res.ok) {
+                    const err = await res.text();
+                    throw new Error(err);
+                }
+
+                const data = await res.json();
+                const fullUrl = window.location.origin + data.url;
+                
+                document.getElementById('shareLink').value = fullUrl;
+                document.getElementById('openLink').href = fullUrl;
+                document.getElementById('result').classList.add('show');
+            } catch (err) {
+                alert('创建失败：' + err.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '生成抽签链接';
+            }
+        });
+
+        function copyLink() {
+            const input = document.getElementById('shareLink');
+            input.select();
+            document.execCommand('copy');
+            
+            const btn = document.getElementById('copyBtn');
+            btn.textContent = '已复制！';
+            btn.classList.add('copied');
+            
+            setTimeout(() => {
+                btn.textContent = '复制链接';
+                btn.classList.remove('copied');
+            }, 2000);
+        }
+    </script>
+</body>
+</html>

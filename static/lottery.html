@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>抽签中...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 26px;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .info {
+            color: #888;
+            font-size: 13px;
+        }
+
+        .settings {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            flex-wrap: wrap;
+        }
+
+        .settings label {
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .settings input[type="number"] {
+            width: 70px;
+            padding: 8px 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .settings input[type="number"]:focus {
+            border-color: #667eea;
+        }
+
+        .settings .hint {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .option-card {
+            padding: 18px 12px;
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 15px;
+            color: #333;
+            font-weight: 500;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            word-break: break-word;
+            min-height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .option-card.rolling {
+            animation: pulse 0.1s infinite alternate;
+            background: #e0e7ff;
+            border-color: #c7d2fe;
+        }
+
+        .option-card.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+            transform: scale(1.05);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+            font-weight: 700;
+            animation: bounce 0.5s ease;
+        }
+
+        .option-card.secondary {
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: white;
+            border-color: #f59e0b;
+            transform: scale(1.02);
+            box-shadow: 0 8px 20px rgba(245, 158, 11, 0.4);
+            font-weight: 600;
+            animation: bounce 0.5s ease;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.6; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1.02); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-width: 140px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        .result-banner {
+            margin-top: 25px;
+            padding: 20px;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: 2px solid #fcd34d;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+        }
+
+        .result-banner.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-banner h3 {
+            color: #92400e;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .result-text {
+            color: #78350f;
+            font-size: 18px;
+            font-weight: 700;
+            word-break: break-word;
+        }
+
+        .error-page {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .error-page h2 {
+            color: #ef4444;
+            margin-bottom: 10px;
+        }
+
+        .error-page p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .back-btn:hover {
+            background: #5a67d8;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e0e0e0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .share-bar {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            text-align: center;
+        }
+
+        .share-bar button {
+            padding: 8px 16px;
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.2s;
+        }
+
+        .share-bar button:hover {
+            background: #e0e0e0;
+        }
+
+        .count-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-left: 5px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px;
+            }
+
+            h1 {
+                font-size: 20px;
+            }
+
+            .options-grid {
+                grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+                gap: 8px;
+            }
+
+            .option-card {
+                padding: 14px 8px;
+                font-size: 14px;
+                min-height: 50px;
+            }
+
+            .btn {
+                padding: 12px 30px;
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>加载中...</p>
+        </div>
+    </div>
+
+    <script>
+        const lotteryId = window.location.pathname.split('/').pop();
+        let lotteryData = null;
+        let isRolling = false;
+
+        async function loadLottery() {
+            try {
+                const res = await fetch('/api/lottery/' + lotteryId);
+                if (res.status === 404) {
+                    renderNotFound();
+                    return;
+                }
+                if (!res.ok) {
+                    throw new Error('加载失败');
+                }
+                lotteryData = await res.json();
+                renderLottery();
+            } catch (err) {
+                console.error(err);
+                renderError(err.message);
+            }
+        }
+
+        function renderNotFound() {
+            document.getElementById('app').innerHTML = `
+                <div class="error-page">
+                    <h2>😕 抽签不存在</h2>
+                    <p>该抽签链接已失效或不存在</p>
+                    <a href="/" class="back-btn">返回首页</a>
+                </div>
+            `;
+        }
+
+        function renderError(msg) {
+            document.getElementById('app').innerHTML = `
+                <div class="error-page">
+                    <h2>❌ 出错了</h2>
+                    <p>${msg}</p>
+                    <a href="/" class="back-btn">返回首页</a>
+                </div>
+            `;
+        }
+
+        function renderLottery() {
+            const maxCount = lotteryData.options.length;
+            document.getElementById('app').innerHTML = `
+                <div class="header">
+                    <h1>🎲 ${escapeHtml(lotteryData.title)}</h1>
+                    <p class="info">共 <span class="count-badge">${maxCount}</span> 个选项</p>
+                </div>
+
+                <div class="settings">
+                    <label for="drawCount">抽取数量：</label>
+                    <input type="number" id="drawCount" value="1" min="1" max="${maxCount}">
+                    <span class="hint">（最多 ${maxCount} 个不重复）</span>
+                </div>
+
+                <div class="options-grid" id="optionsGrid">
+                    ${lotteryData.options.map((opt, i) => `
+                        <div class="option-card" data-index="${i}">
+                            ${escapeHtml(opt)}
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="result-banner" id="resultBanner">
+                    <h3 id="resultTitle">🎉 抽签结果</h3>
+                    <div class="result-text" id="resultText"></div>
+                </div>
+
+                <div class="controls">
+                    <button class="btn btn-primary" id="drawBtn" onclick="startDraw()">🎯 开始抽签</button>
+                    <button class="btn btn-secondary" id="resetBtn" onclick="resetDraw()" style="display: none;">🔄 重新抽签</button>
+                </div>
+
+                <div class="share-bar">
+                    <button onclick="copyLink()">📋 复制抽签链接</button>
+                </div>
+            `;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        async function callDrawApi(count) {
+            const res = await fetch('/api/draw/' + lotteryId, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ n: count })
+            });
+            if (!res.ok) {
+                const err = await res.text();
+                throw new Error(err);
+            }
+            return await res.json();
+        }
+
+        function shuffleArray(arr) {
+            const a = [...arr];
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        async function startDraw() {
+            if (isRolling) return;
+
+            const countInput = document.getElementById('drawCount');
+            let count = parseInt(countInput.value, 10);
+            const max = lotteryData.options.length;
+
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > max) count = max;
+            countInput.value = count;
+
+            isRolling = true;
+            const drawBtn = document.getElementById('drawBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const cards = document.querySelectorAll('.option-card');
+            const resultBanner = document.getElementById('resultBanner');
+            const resultText = document.getElementById('resultText');
+            const resultTitle = document.getElementById('resultTitle');
+
+            drawBtn.disabled = true;
+            drawBtn.textContent = '抽签中...';
+            resultBanner.classList.remove('show');
+            resetBtn.style.display = 'none';
+
+            cards.forEach(card => {
+                card.classList.remove('selected', 'secondary');
+            });
+
+            const rollDuration = 1500 + Math.random() * 1000;
+            const startTime = Date.now();
+            const allIndices = lotteryData.options.map((_, i) => i);
+
+            let drawResult = null;
+            callDrawApi(count).then(r => {
+                drawResult = r;
+            }).catch(err => {
+                console.error(err);
+                alert('抽签失败：' + err.message);
+                isRolling = false;
+                drawBtn.disabled = false;
+                drawBtn.textContent = '🎯 开始抽签';
+            });
+
+            function roll() {
+                const elapsed = Date.now() - startTime;
+                if (elapsed >= rollDuration) {
+                    const waitForResult = () => {
+                        if (drawResult) {
+                            finishDraw(drawResult.selected_indices, drawResult.selected_options);
+                        } else {
+                            setTimeout(waitForResult, 50);
+                        }
+                    };
+                    waitForResult();
+                    return;
+                }
+
+                cards.forEach(card => card.classList.remove('rolling'));
+
+                const shuffled = shuffleArray(allIndices);
+                const showCount = Math.min(count + 2, max);
+                for (let i = 0; i < showCount; i++) {
+                    const card = cards[shuffled[i]];
+                    if (card) card.classList.add('rolling');
+                }
+
+                requestAnimationFrame(roll);
+            }
+
+            roll();
+        }
+
+        function finishDraw(selectedIndices, selectedOptions) {
+            isRolling = false;
+            const cards = document.querySelectorAll('.option-card');
+            const drawBtn = document.getElementById('drawBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const resultBanner = document.getElementById('resultBanner');
+            const resultText = document.getElementById('resultText');
+            const resultTitle = document.getElementById('resultTitle');
+
+            cards.forEach(card => card.classList.remove('rolling'));
+
+            selectedIndices.forEach((idx, i) => {
+                const card = cards[idx];
+                if (card) {
+                    setTimeout(() => {
+                        if (i === 0) {
+                            card.classList.add('selected');
+                        } else {
+                            card.classList.add('secondary');
+                        }
+                    }, i * 150);
+                }
+            });
+
+            const count = selectedIndices.length;
+
+            setTimeout(() => {
+                if (count === 1) {
+                    resultTitle.textContent = '🎉 抽签结果';
+                    resultText.innerHTML = `「${escapeHtml(selectedOptions[0])}」`;
+                } else {
+                    resultTitle.textContent = `🎉 抽取了 ${count} 个结果`;
+                    resultText.innerHTML = selectedOptions
+                        .map((opt, i) => `${i + 1}. ${escapeHtml(opt)}`)
+                        .join('<br>');
+                }
+                resultBanner.classList.add('show');
+
+                drawBtn.disabled = false;
+                drawBtn.textContent = '🎯 再抽一次';
+                resetBtn.style.display = 'inline-block';
+            }, selectedIndices.length * 150 + 200);
+        }
+
+        async function resetDraw() {
+            if (isRolling) return;
+
+            const countInput = document.getElementById('drawCount');
+            let count = parseInt(countInput.value, 10);
+            const max = lotteryData.options.length;
+
+            if (isNaN(count) || count < 1) count = 1;
+            if (count > max) count = max;
+
+            const resetBtn = document.getElementById('resetBtn');
+            const drawBtn = document.getElementById('drawBtn');
+
+            isRolling = true;
+            resetBtn.disabled = true;
+            resetBtn.textContent = '抽签中...';
+            drawBtn.disabled = true;
+
+            const cards = document.querySelectorAll('.option-card');
+            const resultBanner = document.getElementById('resultBanner');
+            const resultText = document.getElementById('resultText');
+            const resultTitle = document.getElementById('resultTitle');
+
+            resultBanner.classList.remove('show');
+            cards.forEach(card => {
+                card.classList.remove('selected', 'secondary', 'rolling');
+            });
+
+            setTimeout(async () => {
+                try {
+                    const data = await callDrawApi(count);
+                    finishDraw(data.selected_indices, data.selected_options);
+                } catch (err) {
+                    alert('抽签失败：' + err.message);
+                } finally {
+                    resetBtn.disabled = false;
+                    resetBtn.textContent = '🔄 重新抽签';
+                }
+            }, 400);
+        }
+
+        function copyLink() {
+            const url = window.location.href;
+            navigator.clipboard.writeText(url).then(() => {
+                alert('链接已复制！');
+            }).catch(() => {
+                const input = document.createElement('input');
+                input.value = url;
+                document.body.appendChild(input);
+                input.select();
+                document.execCommand('copy');
+                document.body.removeChild(input);
+                alert('链接已复制！');
+            });
+        }
+
+        loadLottery();
+    </script>
+</body>
+</html>
